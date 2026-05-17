@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alarm Clock</title>
+
+  <style>
+    /* ── Page background and font ── */
+    body {
+      background-color: #1a1a2e;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* ── White card in the center ── */
+    .card {
+      background-color: #16213e;
+      border: 2px solid #0f3460;
+      border-radius: 16px;
+      padding: 32px;
+      width: 360px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ── Big clock digits ── */
+    #clock-display {
+      font-size: 52px;
+      font-weight: bold;
+      color: #e94560;
+      letter-spacing: 4px;
+      margin-bottom: 4px;
+    }
+
+    /* ── AM / PM text under the clock ── */
+    #clock-ampm {
+      font-size: 18px;
+      color: #a8a8b3;
+      margin-bottom: 24px;
+    }
+
+    /* ── Section divider line ── */
+    .divider {
+      border: none;
+      border-top: 1px solid #0f3460;
+      margin: 20px 0;
+    }
+
+    /* ── Label text like "Set Alarm", "Alarms" ── */
+    .section-title {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #a8a8b3;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    /* ── Row of inputs + button ── */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Each number box (HH, MM, SS) ── */
+    .time-input {
+      width: 52px;
+      padding: 8px 4px;
+      font-size: 16px;
+      text-align: center;
+      background-color: #0f3460;
+      color: #ffffff;
+      border: 1px solid #e94560;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    /* Remove the up/down arrows from number inputs */
+    .time-input::-webkit-inner-spin-button,
+    .time-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+    }
+
+    /* ── The colon between inputs ── */
+    .colon {
+      font-size: 20px;
+      color: #a8a8b3;
+    }
+
+    /* ── AM / PM toggle button ── */
+    #ampm-btn {
+      padding: 8px 10px;
+      font-size: 13px;
+      background-color: #0f3460;
+      color: #e94560;
+      border: 1px solid #e94560;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* ── Set Alarm button ── */
+    #btn-set {
+      margin-left: auto;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      background-color: #e94560;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #btn-set:hover {
+      background-color: #c73652;
+    }
+
+    /* ── Each alarm row ── */
+    .alarm-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #0f3460;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Time shown inside alarm row ── */
+    .alarm-time {
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    /* ── Delete button inside each alarm row ── */
+    .btn-delete {
+      padding: 6px 12px;
+      font-size: 12px;
+      background-color: transparent;
+      color: #e94560;
+      border: 1px solid #e94560;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover {
+      background-color: #e94560;
+      color: #ffffff;
+    }
+
+    /* ── Message shown when no alarms ── */
+    #empty-msg {
+      color: #a8a8b3;
+      font-size: 14px;
+      font-style: italic;
+      text-align: left;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <!-- CLOCK FACE -->
+    <div id="clock-display">00:00:00</div>
+    <div id="clock-ampm">AM</div>
+
+    <hr class="divider">
+
+    <!-- SET ALARM -->
+    <div class="section-title">Set Alarm</div>
+
+    <div class="input-row">
+      <input class="time-input" id="input-hr"  type="number" min="1" max="12" placeholder="HH">
+      <span class="colon">:</span>
+      <input class="time-input" id="input-min" type="number" min="0" max="59" placeholder="MM">
+      <span class="colon">:</span>
+      <input class="time-input" id="input-sec" type="number" min="0" max="59" placeholder="SS">
+      <button id="ampm-btn">AM</button>
+      <button id="btn-set">Set Alarm</button>
+    </div>
+
+    <hr class="divider">
+
+    <!-- ALARMS LIST -->
+    <div class="section-title">Alarms</div>
+
+    <div id="alarms-list">
+      <p id="empty-msg">No alarms set yet.</p>
+    </div>
+
+  </div>
+
+
+  <script>
+    /* ============================================================
+       ALARM CLOCK — Vanilla JavaScript
+       ============================================================ */
+
+    /* ── STATE ──────────────────────────────────────────────────
+       We store all alarms in this array.
+       Each alarm looks like: { id, h, m, s, ampm, fired }
+    ─────────────────────────────────────────────────────────── */
+    let alarms = [];
+
+    // Tracks whether the user picked AM or PM in the inputs
+    let selectedAMPM = 'AM';
+
+
+    /* ── DOM ELEMENTS ───────────────────────────────────────────
+       Grab all the HTML elements we need to read or update
+    ─────────────────────────────────────────────────────────── */
+    const clockDisplay = document.getElementById('clock-display');
+    const clockAMPM    = document.getElementById('clock-ampm');
+
+    const inputHr      = document.getElementById('input-hr');
+    const inputMin     = document.getElementById('input-min');
+    const inputSec     = document.getElementById('input-sec');
+    const ampmBtn      = document.getElementById('ampm-btn');
+    const btnSet       = document.getElementById('btn-set');
+
+    const alarmsList   = document.getElementById('alarms-list');
+    const emptyMsg     = document.getElementById('empty-msg');
+
+
+    /* ── HELPER: pad() ──────────────────────────────────────────
+       Adds a leading zero to single-digit numbers.
+       Example: pad(5) → "05",  pad(12) → "12"
+    ─────────────────────────────────────────────────────────── */
+    function pad(number) {
+      return String(number).padStart(2, '0');
+    }
+
+
+    /* ── CLOCK: updateClock() ───────────────────────────────────
+       Runs every second. Reads current time, updates the display,
+       and checks if any alarm should fire.
+    ─────────────────────────────────────────────────────────── */
+    function updateClock() {
+      const now  = new Date();
+      let   h    = now.getHours();     // 0–23
+      const m    = now.getMinutes();   // 0–59
+      const s    = now.getSeconds();   // 0–59
+      const ampm = h >= 12 ? 'PM' : 'AM';
+
+      // Convert 24-hour to 12-hour format
+      h = h % 12 || 12;   // 0 becomes 12 (midnight/noon)
+
+      // Update the big clock on screen
+      clockDisplay.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+      clockAMPM.textContent    = ampm;
+
+      // Check every alarm against the current time
+      checkAlarms(h, m, s, ampm);
+    }
+
+
+    /* ── ALARM CHECK: checkAlarms() ────────────────────────────
+       Goes through every alarm. If an alarm's time matches right
+       now AND it hasn't fired yet, show the browser alert and
+       mark it as fired so it doesn't ring again.
+    ─────────────────────────────────────────────────────────── */
+    function checkAlarms(h, m, s, ampm) {
+      alarms.forEach(function(alarm) {
+        if (
+          alarm.fired === false &&
+          alarm.h    === h      &&
+          alarm.m    === m      &&
+          alarm.s    === s      &&
+          alarm.ampm === ampm
+        ) {
+          alarm.fired = true;
+          alert('⏰ Alarm! ' + pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm);
+        }
+      });
+    }
+
+
+    /* ── AM/PM TOGGLE ───────────────────────────────────────────
+       When user clicks the AM/PM button, flip the value
+    ─────────────────────────────────────────────────────────── */
+    ampmBtn.addEventListener('click', function() {
+      if (selectedAMPM === 'AM') {
+        selectedAMPM        = 'PM';
+        ampmBtn.textContent = 'PM';
+      } else {
+        selectedAMPM        = 'AM';
+        ampmBtn.textContent = 'AM';
+      }
+    });
+
+
+    /* ── SET ALARM ──────────────────────────────────────────────
+       When user clicks "Set Alarm":
+       1. Read the three input values
+       2. Validate them
+       3. Add a new alarm object to the array
+       4. Render it on screen
+    ─────────────────────────────────────────────────────────── */
+    btnSet.addEventListener('click', function() {
+      const h = parseInt(inputHr.value);
+      const m = parseInt(inputMin.value);
+      const s = parseInt(inputSec.value);
+
+      // Validate
+      if (isNaN(h) || h < 1 || h > 12) {
+        alert('Please enter a valid hour (1 to 12)');
+        return;
+      }
+      if (isNaN(m) || m < 0 || m > 59) {
+        alert('Please enter a valid minute (0 to 59)');
+        return;
+      }
+      if (isNaN(s) || s < 0 || s > 59) {
+        alert('Please enter a valid second (0 to 59)');
+        return;
+      }
+
+      // Create the alarm object
+      const alarm = {
+        id:    Date.now(),    // Unique ID using current timestamp
+        h:     h,
+        m:     m,
+        s:     s,
+        ampm:  selectedAMPM,
+        fired: false          // Has this alarm triggered yet?
+      };
+
+      alarms.push(alarm);   // Add to array
+      renderAlarm(alarm);   // Show on screen
+
+      // Clear the input fields
+      inputHr.value  = '';
+      inputMin.value = '';
+      inputSec.value = '';
+    });
+
+
+    /* ── RENDER ALARM: renderAlarm() ────────────────────────────
+       Creates one alarm row and adds it to the list on screen.
+    ─────────────────────────────────────────────────────────── */
+    function renderAlarm(alarm) {
+      emptyMsg.style.display = 'none';   // Hide "No alarms" message
+
+      const item = document.createElement('div');
+      item.classList.add('alarm-item');
+      item.id = 'alarm-' + alarm.id;
+
+      item.innerHTML =
+        '<span class="alarm-time">' +
+          pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm +
+        '</span>' +
+        '<button class="btn-delete" onclick="deleteAlarm(' + alarm.id + ')">Delete</button>';
+
+      alarmsList.appendChild(item);
+    }
+
+
+    /* ── DELETE ALARM: deleteAlarm() ────────────────────────────
+       Removes the alarm from the array AND from the screen.
+       Because it's removed from the array, checkAlarms() will
+       never find it again — so it will never fire.
+    ─────────────────────────────────────────────────────────── */
+    function deleteAlarm(alarmId) {
+      // Remove from array (keep everything except this id)
+      alarms = alarms.filter(function(a) {
+        return a.id !== alarmId;
+      });
+
+      // Remove the row from the screen
+      const item = document.getElementById('alarm-' + alarmId);
+      if (item) item.remove();
+
+      // Show empty message if no alarms left
+      if (alarms.length === 0) {
+        emptyMsg.style.display = '';
+      }
+    }
+
+
+    /* ── START ──────────────────────────────────────────────────
+       Run the clock once right away, then every 1 second.
+    ─────────────────────────────────────────────────────────── */
+    updateClock();
+    setInterval(updateClock, 1000);
+
+  </script>
+
+</body>
+</html>
