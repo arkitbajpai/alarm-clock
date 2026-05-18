@@ -1,6 +1,6 @@
 # ⏰ CHRONO — Alarm Clock
 
-A sleek, luxury-themed alarm clock built with **pure vanilla JavaScript** — no frameworks, no libraries. Just HTML, CSS, and JS.
+A sleek, luxury-themed alarm clock built with **pure vanilla JavaScript** 
 
 ---
 
