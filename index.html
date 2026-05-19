@@ -164,6 +164,25 @@
       font-style: italic;
       text-align: left;
     }
+
+    /* ── Stop Alarm button (shown after alarm fires) ── */
+    #btn-stop {
+      display: none;         /* hidden by default, shown when alarm fires */
+      margin-top: 16px;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      background-color: #e94560;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    #btn-stop:hover {
+      background-color: #c73652;
+    }
   </style>
 </head>
 
@@ -199,26 +218,33 @@
       <p id="empty-msg">No alarms set yet.</p>
     </div>
 
+    <!-- STOP ALARM BUTTON (appears when alarm is ringing) -->
+    <button id="btn-stop">⏹ Stop Alarm</button>
+
   </div>
 
 
   <script>
     /* ============================================================
        ALARM CLOCK — Vanilla JavaScript
+       Features: live clock, set alarm, sound + alert, delete alarm
        ============================================================ */
 
-    /* ── STATE ──────────────────────────────────────────────────
-       We store all alarms in this array.
-       Each alarm looks like: { id, h, m, s, ampm, fired }
-    ─────────────────────────────────────────────────────────── */
-    let alarms = [];
 
-    // Tracks whether the user picked AM or PM in the inputs
-    let selectedAMPM = 'AM';
+    /* ── STATE ──────────────────────────────────────────────────
+       alarms  : array of all alarm objects
+       selectedAMPM : what the user has picked in the input (AM/PM)
+       audioCtx     : Web Audio context (created once on first use)
+       alarmInterval: holds the interval that keeps beeping
+    ─────────────────────────────────────────────────────────── */
+    let alarms        = [];
+    let selectedAMPM  = 'AM';
+    let audioCtx      = null;     // Will be created when first needed
+    let alarmInterval = null;     // Holds the repeating beep interval
 
 
     /* ── DOM ELEMENTS ───────────────────────────────────────────
-       Grab all the HTML elements we need to read or update
+       Grab all HTML elements we need to read or update
     ─────────────────────────────────────────────────────────── */
     const clockDisplay = document.getElementById('clock-display');
     const clockAMPM    = document.getElementById('clock-ampm');
@@ -232,6 +258,8 @@
     const alarmsList   = document.getElementById('alarms-list');
     const emptyMsg     = document.getElementById('empty-msg');
 
+    const btnStop      = document.getElementById('btn-stop');
+
 
     /* ── HELPER: pad() ──────────────────────────────────────────
        Adds a leading zero to single-digit numbers.
@@ -240,6 +268,77 @@
     function pad(number) {
       return String(number).padStart(2, '0');
     }
+
+
+    /* ── SOUND: playBeep() ──────────────────────────────────────
+       Uses the Web Audio API to generate a beep sound in the
+       browser. No mp3 file needed — the browser creates the sound.
+
+       How it works:
+       - AudioContext is the main object for creating sounds
+       - OscillatorNode generates a tone at a given frequency
+       - We connect it to the speakers (audioCtx.destination)
+       - start() and stop() control when it plays
+    ─────────────────────────────────────────────────────────── */
+    function playBeep() {
+      // Create AudioContext only once (browsers require a user
+      // interaction before allowing audio — clicking Set Alarm counts)
+      if (!audioCtx) {
+        audioCtx = new AudioContext();
+      }
+
+      // Create an oscillator — this generates the beep tone
+      const oscillator = audioCtx.createOscillator();
+
+      // createGain controls the volume (0 = silent, 1 = full)
+      const gainNode = audioCtx.createGain();
+
+      // Connect: oscillator → gainNode → speakers
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      // 880 Hz gives a high-pitched alarm beep
+      oscillator.frequency.value = 880;
+      oscillator.type = 'sine';   // sine = smooth tone
+
+      // Fade out at the end so it doesn't click abruptly
+      gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+      // Play for 0.4 seconds
+      oscillator.start(audioCtx.currentTime);
+      oscillator.stop(audioCtx.currentTime + 0.4);
+    }
+
+
+    /* ── SOUND: startAlarmSound() ───────────────────────────────
+       Beeps repeatedly every 600ms until the user clicks Stop.
+       We store the interval ID so we can cancel it later.
+    ─────────────────────────────────────────────────────────── */
+    function startAlarmSound() {
+      playBeep();   // Play one beep immediately
+      alarmInterval = setInterval(playBeep, 600);   // Then repeat every 600ms
+    }
+
+
+    /* ── SOUND: stopAlarmSound() ────────────────────────────────
+       Clears the repeating beep interval so sound stops.
+    ─────────────────────────────────────────────────────────── */
+    function stopAlarmSound() {
+      clearInterval(alarmInterval);
+      alarmInterval = null;
+    }
+
+
+    /* ── STOP BUTTON ────────────────────────────────────────────
+       When user clicks "Stop Alarm":
+       - Stop the beeping sound
+       - Hide the Stop button again
+    ─────────────────────────────────────────────────────────── */
+    btnStop.addEventListener('click', function() {
+      stopAlarmSound();
+      btnStop.style.display = 'none';
+    });
 
 
     /* ── CLOCK: updateClock() ───────────────────────────────────
@@ -254,21 +353,22 @@
       const ampm = h >= 12 ? 'PM' : 'AM';
 
       // Convert 24-hour to 12-hour format
-      h = h % 12 || 12;   // 0 becomes 12 (midnight/noon)
+      // h % 12 gives 0 for both midnight (0) and noon (12)
+      // the "|| 12" turns that 0 into 12
+      h = h % 12 || 12;
 
       // Update the big clock on screen
       clockDisplay.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
       clockAMPM.textContent    = ampm;
 
-      // Check every alarm against the current time
+      // Check every alarm against current time
       checkAlarms(h, m, s, ampm);
     }
 
 
     /* ── ALARM CHECK: checkAlarms() ────────────────────────────
-       Goes through every alarm. If an alarm's time matches right
-       now AND it hasn't fired yet, show the browser alert and
-       mark it as fired so it doesn't ring again.
+       Goes through every alarm. If all 5 fields match current
+       time AND alarm hasn't fired yet — play sound + show alert.
     ─────────────────────────────────────────────────────────── */
     function checkAlarms(h, m, s, ampm) {
       alarms.forEach(function(alarm) {
@@ -279,8 +379,20 @@
           alarm.s    === s      &&
           alarm.ampm === ampm
         ) {
-          alarm.fired = true;
+          alarm.fired = true;   // Mark fired so it doesn't trigger again
+
+          // Start the beeping sound
+          startAlarmSound();
+
+          // Show the Stop Alarm button
+          btnStop.style.display = 'block';
+
+          // Show the browser alert popup
           alert('⏰ Alarm! ' + pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm);
+
+          // After user dismisses alert, stop the sound automatically
+          stopAlarmSound();
+          btnStop.style.display = 'none';
         }
       });
     }
@@ -312,7 +424,7 @@
       const m = parseInt(inputMin.value);
       const s = parseInt(inputSec.value);
 
-      // Validate
+      // Validate each field
       if (isNaN(h) || h < 1 || h > 12) {
         alert('Please enter a valid hour (1 to 12)');
         return;
@@ -326,7 +438,7 @@
         return;
       }
 
-      // Create the alarm object
+      // Build the alarm object
       const alarm = {
         id:    Date.now(),    // Unique ID using current timestamp
         h:     h,
@@ -339,7 +451,7 @@
       alarms.push(alarm);   // Add to array
       renderAlarm(alarm);   // Show on screen
 
-      // Clear the input fields
+      // Clear input fields for next use
       inputHr.value  = '';
       inputMin.value = '';
       inputSec.value = '';
@@ -347,15 +459,17 @@
 
 
     /* ── RENDER ALARM: renderAlarm() ────────────────────────────
-       Creates one alarm row and adds it to the list on screen.
+       Creates one alarm row and appends it to the list on screen.
     ─────────────────────────────────────────────────────────── */
     function renderAlarm(alarm) {
       emptyMsg.style.display = 'none';   // Hide "No alarms" message
 
+      // Create the row div
       const item = document.createElement('div');
       item.classList.add('alarm-item');
-      item.id = 'alarm-' + alarm.id;
+      item.id = 'alarm-' + alarm.id;    // e.g. "alarm-1716000000000"
 
+      // Fill with time text + delete button
       item.innerHTML =
         '<span class="alarm-time">' +
           pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm +
@@ -369,19 +483,19 @@
     /* ── DELETE ALARM: deleteAlarm() ────────────────────────────
        Removes the alarm from the array AND from the screen.
        Because it's removed from the array, checkAlarms() will
-       never find it again — so it will never fire.
+       never find it again — so it can NEVER fire after deletion.
     ─────────────────────────────────────────────────────────── */
     function deleteAlarm(alarmId) {
-      // Remove from array (keep everything except this id)
+      // Remove from array — filter keeps everything EXCEPT this id
       alarms = alarms.filter(function(a) {
         return a.id !== alarmId;
       });
 
-      // Remove the row from the screen
+      // Remove the HTML row from screen
       const item = document.getElementById('alarm-' + alarmId);
       if (item) item.remove();
 
-      // Show empty message if no alarms left
+      // Show empty message if no alarms remain
       if (alarms.length === 0) {
         emptyMsg.style.display = '';
       }
@@ -389,7 +503,7 @@
 
 
     /* ── START ──────────────────────────────────────────────────
-       Run the clock once right away, then every 1 second.
+       Run the clock once immediately, then repeat every 1 second.
     ─────────────────────────────────────────────────────────── */
     updateClock();
     setInterval(updateClock, 1000);
