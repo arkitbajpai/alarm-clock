@@ -149,7 +149,7 @@
 
     /* ── Ringing banner (hidden by default) ── */
     #alarm-banner {
-      display: none;                /* hidden until alarm fires */
+      display: none;
       background-color: #e94560;
       color: #ffffff;
       border-radius: 10px;
@@ -188,7 +188,7 @@
 
     <hr class="divider">
 
-    
+    <!-- SET ALARM -->
     <div class="section-title">Set Alarm</div>
 
     <div class="input-row">
@@ -203,14 +203,14 @@
 
     <hr class="divider">
 
-   
+    <!-- ALARMS LIST -->
     <div class="section-title">Alarms</div>
 
     <div id="alarms-list">
       <p id="empty-msg">No alarms set yet.</p>
     </div>
 
-    
+    <!-- RINGING BANNER — shown when alarm fires -->
     <div id="alarm-banner">
       <div>⏰ Alarm Ringing!</div>
       <div id="banner-time" style="font-size:22px; margin: 6px 0;"></div>
@@ -218,17 +218,18 @@
     </div>
 
   </div>
+
+  <!-- Audio file for alarm sound -->
   <audio id="alarm-audio" src="alarm.mp3" loop></audio>
 
 
   <script>
-    
 
-   
+    /* ── STATE ── */
     let alarms       = [];
     let selectedAMPM = 'AM';
-    
-   
+
+    /* ── DOM ELEMENTS ── */
     const clockDisplay = document.getElementById('clock-display');
     const clockAMPM    = document.getElementById('clock-ampm');
     const inputHr      = document.getElementById('input-hr');
@@ -241,42 +242,62 @@
     const alarmBanner  = document.getElementById('alarm-banner');
     const bannerTime   = document.getElementById('banner-time');
     const btnStop      = document.getElementById('btn-stop');
+    const alarmAudio   = document.getElementById('alarm-audio');
 
 
-   
+    /* ── HELPER: pad() ──────────────────────────────────────────
+       Adds a leading zero to single digit numbers.
+       pad(5) → "05"   pad(12) → "12"
+    ─────────────────────────────────────────────────────────── */
     function pad(number) {
       return String(number).padStart(2, '0');
     }
 
 
-   const alarmAudio = document.getElementById('alarm-audio');
-
-function startBeeping() {
-    alarmAudio.play();
-}
-
-function stopBeeping() {
-    alarmAudio.pause();
-    alarmAudio.currentTime = 0;  
-}
+    /* ── SOUND: startBeeping() ──────────────────────────────────
+       Plays the alarm.mp3 file. Loop is set in the HTML so it
+       keeps repeating automatically until we call stopBeeping().
+    ─────────────────────────────────────────────────────────── */
+    function startBeeping() {
+      alarmAudio.play();
+    }
 
 
     
+    function stopBeeping() {
+      alarmAudio.pause();
+      alarmAudio.currentTime = 0;   // rewind to start
+    }
+
+
+    
+    btnStop.addEventListener('click', function() {
+      stopBeeping();
+      alarmBanner.style.display = 'none';   // hide the banner
+    });
+
+
+   
     function updateClock() {
       const now  = new Date();
-      let   h    = now.getHours();
-      const m    = now.getMinutes();
-      const s    = now.getSeconds();
+      let   h    = now.getHours();     // 0 to 23
+      const m    = now.getMinutes();   // 0 to 59
+      const s    = now.getSeconds();   // 0 to 59
       const ampm = h >= 12 ? 'PM' : 'AM';
 
-      h = h % 12 || 12;  
+      // Convert 24-hour to 12-hour format
+      h = h % 12 || 12;
+
+      // Update the clock on screen
       clockDisplay.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
       clockAMPM.textContent    = ampm;
 
+      // Check alarms every second
       checkAlarms(h, m, s, ampm);
     }
 
 
+    
     function checkAlarms(h, m, s, ampm) {
       alarms.forEach(function(alarm) {
         if (
@@ -286,11 +307,11 @@ function stopBeeping() {
           alarm.s    === s      &&
           alarm.ampm === ampm
         ) {
-          alarm.fired = true;   
+          alarm.fired = true;  
           startBeeping();
 
-         
-          bannerTime.textContent = pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm;
+          
+          bannerTime.textContent    = pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm;
           alarmBanner.style.display = 'block';
         }
       });
@@ -315,6 +336,7 @@ function stopBeeping() {
       const m = parseInt(inputMin.value);
       const s = parseInt(inputSec.value);
 
+      // Validate each field
       if (isNaN(h) || h < 1 || h > 12) {
         alert('Please enter a valid hour (1 to 12)');
         return;
@@ -328,18 +350,20 @@ function stopBeeping() {
         return;
       }
 
+      // Create the alarm object
       const alarm = {
-        id:    Date.now(),
+        id:    Date.now(),    
         h:     h,
         m:     m,
         s:     s,
         ampm:  selectedAMPM,
-        fired: false
+        fired: false         
       };
 
-      alarms.push(alarm);
-      renderAlarm(alarm);
+      alarms.push(alarm);   
+      renderAlarm(alarm);   
 
+      // Clear input fields
       inputHr.value  = '';
       inputMin.value = '';
       inputSec.value = '';
@@ -348,7 +372,7 @@ function stopBeeping() {
 
     
     function renderAlarm(alarm) {
-      emptyMsg.style.display = 'none';
+      emptyMsg.style.display = 'none';   // hide "No alarms" message
 
       const item = document.createElement('div');
       item.classList.add('alarm-item');
@@ -366,20 +390,23 @@ function stopBeeping() {
 
    
     function deleteAlarm(alarmId) {
+      // Remove from array
       alarms = alarms.filter(function(a) {
         return a.id !== alarmId;
       });
 
+      // Remove from screen
       const item = document.getElementById('alarm-' + alarmId);
       if (item) item.remove();
 
+      // Show empty message if no alarms left
       if (alarms.length === 0) {
         emptyMsg.style.display = '';
       }
     }
 
 
-  
+    
     updateClock();
     setInterval(updateClock, 1000);
 
