@@ -218,6 +218,7 @@
     </div>
 
   </div>
+  <audio id="alarm-audio" src="alarm.mp3" loop></audio>
 
 
   <script>
@@ -230,9 +231,7 @@
     /* ── STATE ── */
     let alarms       = [];
     let selectedAMPM = 'AM';
-    let audioCtx     = null;    // Web Audio context, created once
-    let beepInterval = null;    // Holds the repeating beep timer
-
+    
     /* ── DOM ELEMENTS ── */
     const clockDisplay = document.getElementById('clock-display');
     const clockAMPM    = document.getElementById('clock-ampm');
@@ -254,64 +253,16 @@
     }
 
 
-    /* ── SOUND: playBeep() ──────────────────────────────────────
-       Generates a single short beep using the Web Audio API.
-       No mp3 file needed — the browser creates the tone itself.
+   const alarmAudio = document.getElementById('alarm-audio');
 
-       AudioContext  : the engine that handles all audio
-       OscillatorNode: generates a tone at a set frequency (Hz)
-       GainNode      : controls volume and fade-out
-    ─────────────────────────────────────────────────────────── */
-    function playBeep() {
-      // Create the AudioContext only once
-      if (!audioCtx) {
-        audioCtx = new AudioContext();
-      }
+function startBeeping() {
+    alarmAudio.play();
+}
 
-      const oscillator = audioCtx.createOscillator();  // tone generator
-      const gainNode   = audioCtx.createGain();         // volume control
-
-      // Connect: oscillator → gain → speakers
-      oscillator.connect(gainNode);
-      gainNode.connect(audioCtx.destination);
-
-      oscillator.frequency.value = 880;   // 880 Hz = high alarm pitch
-      oscillator.type = 'sine';
-
-      // Start at full volume, fade to silent over 0.4 seconds
-      gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-
-      oscillator.start(audioCtx.currentTime);
-      oscillator.stop(audioCtx.currentTime + 0.4);
-    }
-
-
-    /* ── SOUND: startBeeping() ──────────────────────────────────
-       Beeps once right away, then every 600ms until stopped.
-    ─────────────────────────────────────────────────────────── */
-    function startBeeping() {
-      playBeep();
-      beepInterval = setInterval(playBeep, 200);
-    }
-
-
-    /* ── SOUND: stopBeeping() ───────────────────────────────────
-       Cancels the repeating beep interval.
-    ─────────────────────────────────────────────────────────── */
-    function stopBeeping() {
-      clearInterval(beepInterval);
-      beepInterval = null;
-    }
-
-
-    /* ── STOP BUTTON ────────────────────────────────────────────
-       User clicks Stop → sound stops → banner hides
-    ─────────────────────────────────────────────────────────── */
-    btnStop.addEventListener('click', function() {
-      stopBeeping();
-      alarmBanner.style.display = 'none';
-    });
+function stopBeeping() {
+    alarmAudio.pause();
+    alarmAudio.currentTime = 0;  // rewind to beginning
+}
 
 
     /* ── CLOCK: updateClock() ───────────────────────────────────
