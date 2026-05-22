@@ -248,9 +248,7 @@
     const btnStop      = document.getElementById('btn-stop');
 
 
-    /* ── HELPER: pad() ──────────────────────────────────────────
-       pad(5) → "05"   pad(12) → "12"
-    ─────────────────────────────────────────────────────────── */
+    /*strings to the number and return if single zero is there */
     function pad(number) {
       return String(number).padStart(2, '0');
     }
@@ -294,7 +292,7 @@
     ─────────────────────────────────────────────────────────── */
     function startBeeping() {
       playBeep();
-      beepInterval = setInterval(playBeep, 600);
+      beepInterval = setInterval(playBeep, 200);
     }
 
 
