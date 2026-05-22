@@ -188,7 +188,7 @@
 
     <hr class="divider">
 
-    <!-- SET ALARM -->
+    
     <div class="section-title">Set Alarm</div>
 
     <div class="input-row">
@@ -203,14 +203,14 @@
 
     <hr class="divider">
 
-    <!-- ALARMS LIST -->
+   
     <div class="section-title">Alarms</div>
 
     <div id="alarms-list">
       <p id="empty-msg">No alarms set yet.</p>
     </div>
 
-    <!-- RINGING BANNER — shown when alarm fires -->
+    
     <div id="alarm-banner">
       <div>⏰ Alarm Ringing!</div>
       <div id="banner-time" style="font-size:22px; margin: 6px 0;"></div>
@@ -222,17 +222,13 @@
 
 
   <script>
-    /* ============================================================
-       ALARM CLOCK — Vanilla JavaScript
-       Sound plays using Web Audio API (no mp3 file needed).
-       Alert replaced with an on-page banner so sound is NOT blocked.
-       ============================================================ */
+    
 
-    /* ── STATE ── */
+   
     let alarms       = [];
     let selectedAMPM = 'AM';
     
-    /* ── DOM ELEMENTS ── */
+   
     const clockDisplay = document.getElementById('clock-display');
     const clockAMPM    = document.getElementById('clock-ampm');
     const inputHr      = document.getElementById('input-hr');
@@ -247,7 +243,7 @@
     const btnStop      = document.getElementById('btn-stop');
 
 
-    /*strings to the number and return if single zero is there */
+   
     function pad(number) {
       return String(number).padStart(2, '0');
     }
@@ -261,13 +257,11 @@ function startBeeping() {
 
 function stopBeeping() {
     alarmAudio.pause();
-    alarmAudio.currentTime = 0;  // rewind to beginning
+    alarmAudio.currentTime = 0;  
 }
 
 
-    /* ── CLOCK: updateClock() ───────────────────────────────────
-       Runs every second. Updates display and checks alarms.
-    ─────────────────────────────────────────────────────────── */
+    
     function updateClock() {
       const now  = new Date();
       let   h    = now.getHours();
@@ -275,8 +269,7 @@ function stopBeeping() {
       const s    = now.getSeconds();
       const ampm = h >= 12 ? 'PM' : 'AM';
 
-      h = h % 12 || 12;   // Convert to 12-hour format
-
+      h = h % 12 || 12;  
       clockDisplay.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
       clockAMPM.textContent    = ampm;
 
@@ -284,15 +277,6 @@ function stopBeeping() {
     }
 
 
-    /* ── ALARM CHECK: checkAlarms() ────────────────────────────
-       Runs every second. Compares each alarm to current time.
-       If match found and not yet fired → play sound + show banner.
-
-       KEY REASON sound works now:
-       We removed alert() — alert() freezes the browser so the
-       sound never played. The banner shows on the page instead,
-       and the sound plays freely without being blocked.
-    ─────────────────────────────────────────────────────────── */
     function checkAlarms(h, m, s, ampm) {
       alarms.forEach(function(alarm) {
         if (
@@ -302,12 +286,10 @@ function stopBeeping() {
           alarm.s    === s      &&
           alarm.ampm === ampm
         ) {
-          alarm.fired = true;   // Mark so it doesn't fire again
-
-          // Play the beeping sound
+          alarm.fired = true;   
           startBeeping();
 
-          // Show the ringing banner with the alarm time
+         
           bannerTime.textContent = pad(alarm.h) + ':' + pad(alarm.m) + ':' + pad(alarm.s) + ' ' + alarm.ampm;
           alarmBanner.style.display = 'block';
         }
@@ -315,7 +297,7 @@ function stopBeeping() {
     }
 
 
-    /* ── AM/PM TOGGLE ── */
+   
     ampmBtn.addEventListener('click', function() {
       if (selectedAMPM === 'AM') {
         selectedAMPM        = 'PM';
@@ -327,9 +309,7 @@ function stopBeeping() {
     });
 
 
-    /* ── SET ALARM ──────────────────────────────────────────────
-       Reads inputs → validates → creates alarm object → renders
-    ─────────────────────────────────────────────────────────── */
+    
     btnSet.addEventListener('click', function() {
       const h = parseInt(inputHr.value);
       const m = parseInt(inputMin.value);
@@ -366,7 +346,7 @@ function stopBeeping() {
     });
 
 
-    /* ── RENDER ALARM: renderAlarm() ── */
+    
     function renderAlarm(alarm) {
       emptyMsg.style.display = 'none';
 
@@ -384,10 +364,7 @@ function stopBeeping() {
     }
 
 
-    /* ── DELETE ALARM: deleteAlarm() ────────────────────────────
-       Removes from array first (so it can never fire again),
-       then removes the row from the screen.
-    ─────────────────────────────────────────────────────────── */
+   
     function deleteAlarm(alarmId) {
       alarms = alarms.filter(function(a) {
         return a.id !== alarmId;
@@ -402,7 +379,7 @@ function stopBeeping() {
     }
 
 
-    /* ── START THE CLOCK ── */
+  
     updateClock();
     setInterval(updateClock, 1000);
 
